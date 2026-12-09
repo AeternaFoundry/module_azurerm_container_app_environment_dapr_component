@@ -19,6 +19,11 @@ Optional:
         - key_vault_secret_id (optional)
         - name (required)
         - value (optional)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -40,6 +45,45 @@ EOT
       name                = string
       value               = optional(string)
     })))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environment_dapr_components : (
+        length(v.component_type) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environment_dapr_components : (
+        length(v.version) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environment_dapr_components : (
+        v.init_timeout == null || (can(regex("^[0-9]+[smh]$", v.init_timeout)))
+      )
+    ])
+    error_message = "[from validate.InitTimeout: must match ^[0-9]+[smh]$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environment_dapr_components : (
+        v.metadata == null || alltrue([for item in v.metadata : (length(item.name) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  # Note: 10 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
