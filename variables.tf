@@ -55,6 +55,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.container_app_environment_dapr_components : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.container_app_environment_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environment_dapr_components : (
         length(v.component_type) > 0
       )
     ])
@@ -79,11 +87,19 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.container_app_environment_dapr_components : (
+        v.secret == null || alltrue([for item in v.secret : (item.identity == null || ((can(regex("^(/[^/]+/[^/]+)+$", item.identity))) || (contains(["System"], item.identity))))])
+      )
+    ])
+    error_message = "any of: must be a valid Azure resource ID; must be one of: \"System\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environment_dapr_components : (
         v.metadata == null || alltrue([for item in v.metadata : (length(item.name) > 0)])
       )
     ])
     error_message = "must not be empty"
   }
-  # Note: 10 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 7 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
